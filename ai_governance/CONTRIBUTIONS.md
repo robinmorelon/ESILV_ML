@@ -4,7 +4,7 @@ Each student owns exactly one module and must be able to explain every line of i
 
 | Module | Owner | Files | Description |
 |---|---|---|---|
-| M1 — Data & EDA | _TBD_ | `notebooks/01_eda.ipynb` | Loading, data quality, missing values, exploratory analysis |
+| M1 — Data & EDA | Robin Morelon | `notebooks/01_eda.ipynb` | Loading, data quality, missing values, exploratory analysis |
 | M2 — Preprocessing & Features | Christophe Wang | `notebooks/02_preprocessing.ipynb` | Train/val/test split, leakage-safe pipeline, encoding, feature selection |
 | M3 — Baseline & Standard Models | _TBD_ | `notebooks/03_baseline_models.ipynb` | Baseline, AutoML v0.1 (standard algorithms + tuning) |
 | M4 — Advanced Models & Evaluation | _TBD_ | `notebooks/04_advanced_evaluation.ipynb` | Ensembles, out-of-course algorithm, final test evaluation, confidence intervals |
