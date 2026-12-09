@@ -87,3 +87,70 @@ different solution, so the counts differ from the notebook's model.
 **Fix:** numbers taken from the notebook output: 1,264 large fires found, 2,198 false alarms.
 
 **Verification:** 1,264 + 343 = 1,607 large fires in val. The metrics in the table (recall 0.787, F1 0.499) are unchanged.
+
+---
+
+## Flaw 3 — Validation and test metrics compared at different thresholds
+
+- **Caught by:** Thomas Schiratti
+- **Date:** 2026-12-09
+- **Module / file:** M4, `notebooks/04_advanced_evaluation.ipynb` (sections 4–6 and conclusion)
+- **Category:** metric
+
+**AI output (flawed):**
+```markdown
+The gap between validation precision (0.69) and test precision (0.97) is large ... it should be checked
+(e.g. near-duplicate fires across splits) before being quoted in the report.
+```
+The validation table (precision 0.686) was computed at the default threshold 0.5, while the test table
+(precision 0.974) used the threshold 0.784 chosen on validation.
+
+**Why it is wrong (root cause):** precision and recall depend on the decision threshold. The two numbers were
+not comparable, so the "gap" was an artefact of the comparison, not a sign of leakage between splits.
+
+**How we detected it:** we noticed that the two tables did not use the same threshold, and printed the
+validation metrics at the chosen threshold.
+
+**Fix:**
+```python
+val_proba = final.predict_proba(X_val)[:, 1]
+pd.DataFrame({"threshold 0.5": compute_metrics(y_val, (val_proba >= 0.5).astype(int), val_proba),
+              f"threshold {THRESHOLD:.3f}": compute_metrics(y_val, (val_proba >= THRESHOLD).astype(int), val_proba)}).T.round(3)
+```
+The conclusion now compares validation and test at the same threshold and no longer talks about duplicates.
+
+**Verification:** at the chosen threshold (0.745) the validation precision is 0.948, recall 0.673, F1 0.787;
+the test gives 0.965, 0.670 and 0.791. The two sets agree.
+
+**Later update:** these numbers describe the earlier run. The subsequently published notebook uses threshold
+0.788 and compares validation and test at that same threshold.
+
+---
+
+## Flaw 4 — Conclusion numbers not reproducible after a re-run
+
+- **Caught by:** Thomas Schiratti
+- **Date:** 2026-12-09
+- **Module / file:** M4, `notebooks/04_advanced_evaluation.ipynb` (conclusion)
+- **Category:** other (reproducibility)
+
+**AI output (flawed):**
+```markdown
+Final result on the test set (XGBoost, threshold 0.784 ...): recall 0.662, precision 0.974, F1 0.788, PR-AUC 0.845.
+```
+
+**Why it is wrong (root cause):** the conclusion was written from the outputs of an earlier run, made with another
+version of XGBoost. After the notebook was re-run with the pinned environment, the random search selected other
+hyperparameters (`max_depth` 7 instead of 6), so the threshold and every metric changed.
+
+**How we detected it:** we re-ran the notebook from top to bottom after merging the week 2 changes and
+compared the new outputs with the text of the conclusion.
+
+**Fix:** all numbers of the conclusion were replaced by the outputs of the re-run (threshold 0.745, recall 0.670,
+precision 0.965, F1 0.791, PR-AUC 0.847), and the `%pip install` cell was replaced by an import check,
+since the versions are pinned in `requirements.txt`.
+
+**Verification:** the tables of the conclusion now match the cell outputs line by line.
+
+**Later update:** the notebook was subsequently re-run and its conclusion updated; the published results use
+threshold 0.788, recall 0.662, precision 0.980, F1 0.791 and PR-AUC 0.846 on the test set.
