@@ -14,6 +14,8 @@ Each student owns exactly one module and must be able to explain every line of i
 | Task | Contributors |
 |---|---|
 | Project specification (week 1) | Matéo Dubreuil (rewriting and final version), _TBD_ |
+| Leakage fix in notebooks 01–02 (cause removed from the features, notebook 01 re-run) | Matéo Dubreuil |
+| Week 2 submission (zip checked by re-running notebooks 01–03) | Matéo Dubreuil |
 | Final report | _TBD_ |
 | Presentation | _TBD_ |
 
