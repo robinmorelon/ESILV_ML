@@ -105,3 +105,43 @@ Fallback if assumption fails: raise max_iter if the model does not converge;
 Checked every output after "Restart & Run All": 33,220 / 11,073 / 11,074 rows, 14.5 % large fires in each split,
 97 features after preprocessing (M2 had 110 = 97 + the 13 cause categories, so the cause is gone).
 Changed the interpretation of the coefficients and re-checked the numbers in the conclusion (see AI_AUDIT, Flaws 1 and 2).
+
+---
+
+## Entry 2 — Advanced models and final evaluation without test leakage (M4)
+
+- **Author:** Thomas Schiratti
+- **Date:** 2026-12-09
+- **Tool / model:** GitHub Copilot (VS Code)
+- **Module:** M4 — Advanced Models & Evaluation (`notebooks/04_advanced_evaluation.ipynb`)
+- **Decision at stake:** which models to try, how to tune them, how to choose the threshold and how to evaluate on the test set without leakage
+
+**Bare prompt (v1):**
+```
+dit moi étape par étape ce que je dois faire
+```
+
+**Problem with v1 output:** the prompt does not say which data, preprocessing or metrics to use, so the first answer
+was generic and was not tied to the team's code. The first version of the notebook had its own `load_split`, its own
+metric function without macro F1, and a `%pip install` cell. It did not follow the M3 conventions.
+Its threshold was compared on validation at 0.5 and on test at another value (see AI_AUDIT, Flaw 3).
+
+**Constrained prompt (v2):**
+```
+Data schema: use data/processed/{train,val,test}.csv (stratified 60/20/20, seed 42), target large_fire (14.5 % positives),
+  same preprocessor as M3 (Matéo's notebook), Vegetation read as string.
+Leakage boundaries: drop stat_cause_descr. Preprocessing inside a Pipeline, fitted on train only.
+  Tuning (RandomizedSearchCV, stratified 5-fold, PR-AUC) on train only. Threshold chosen on validation.
+  Test set used once at the end; model and threshold not changed afterwards.
+Assumptions to verify: same split sizes and positive rate as M3, 97 features after preprocessing,
+  validation and test compared at the same threshold.
+Fallback if assumption fails: re-run the notebook from top to bottom and copy the numbers from the outputs.
+```
+The v2 prompt was written as "base yourself on the code made by Matéo and adjust what I did for week 3".
+
+**What we kept / changed:** kept the three tree ensembles (random forest, XGBoost, LightGBM), the PR-AUC-based tuning and the bootstrap
+confidence intervals on the test set. Aligned the notebook with M3 (same `load_split`, same checks, same metrics including macro F1),
+removed the install cell, and added the validation metrics at the chosen threshold. Re-ran the whole notebook and replaced
+every number of the conclusion (see AI_AUDIT, Flaws 3 and 4). The SHAP reading in the conclusion is still to be completed by hand.
+
+**Later update:** the published notebook was subsequently re-run, its conclusion updated, and a SHAP interpretation added.
