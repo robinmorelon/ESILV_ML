@@ -154,3 +154,55 @@ since the versions are pinned in `requirements.txt`.
 
 **Later update:** the notebook was subsequently re-run and its conclusion updated; the published results use
 threshold 0.788, recall 0.662, precision 0.980, F1 0.791 and PR-AUC 0.846 on the test set.
+
+---
+
+## Flaw 6 — Feature selection decided on the validation set with one ROC-AUC number
+
+- **Caught by:** Christophe Wang
+- **Date:** 2026-12-09
+- **Module / file:** M2, `notebooks/02_preprocessing.ipynb` (sections 7 and 8)
+- **Category:** metric / data leakage
+
+**AI output (flawed):** answer to the bare prompt of PROMPT_LOG Entry 3 (not applied):
+```python
+def val_auc(pipe):
+    pipe.fit(X_train, y_train)
+    return roc_auc_score(y_val, pipe.predict_proba(X_val)[:, 1])
+...
+l1_selector = SelectFromModel(
+    LogisticRegression(penalty="l1", solver="liblinear", C=0.05,
+                       class_weight="balanced", random_state=RANDOM_STATE))
+```
+```markdown
+**Conclusion.** ... The validation ROC-AUC stays almost the same, so we keep the reduced feature set for the linear models.
+```
+
+**Why it is wrong (root cause):** the choice of features is made on the validation set, which M4 needs untouched
+to choose its threshold, and from a single split, so there is no standard deviation to tell a real difference from noise.
+ROC-AUC is also not the team's metric: with 14.5 % positives we compare models with PR-AUC.
+The conclusion was written before the code had been run, so it states a result instead of reading one.
+Finally, `penalty="l1"` is deprecated since scikit-learn 1.8.
+
+**How we detected it:** we re-ran the v1 protocol outside the notebook. On validation, ROC-AUC is 0.8680 with all
+97 columns and 0.8676 with L1 (C = 0.05, 55 columns), so v1 would keep the reduced set. With stratified 5-fold CV
+on the training set, PR-AUC is 0.6035 (std 0.0105) with all columns and 0.5995 (std 0.0123) with L1:
+the reduced set brings nothing, and the difference is smaller than the std. The v1 call also raises
+"FutureWarning: 'penalty' was deprecated in version 1.8 and will be removed in 1.10".
+
+**Fix:** the comparison now uses the training set only, with the selector inside the Pipeline and the M3 model:
+```python
+def l1(C):
+    # l1_ratio=1.0 is the L1 (Lasso) penalty; penalty="l1" is deprecated in scikit-learn 1.9
+    return SelectFromModel(LogisticRegression(l1_ratio=1.0, solver="liblinear", C=C,
+                                              class_weight="balanced", random_state=0))
+...
+pipe = Pipeline([("prep", prep), ("select", sel), ("clf", lr())])
+res = cross_validate(pipe, Xtr, ytr, cv=cv, scoring="average_precision", return_estimator=True)
+```
+The reading is written from the outputs: mean, std and stability for each method, compared with "no selection".
+
+**Verification:** sections 7 and 8 never use `X_val` or `X_test`. "No selection" gives 0.604 (std 0.011);
+the best selector (L1, C = 0.1) gives 0.602 (std 0.010), so the decision is now to keep all 97 columns
+instead of the reduced set proposed by v1. The notebook runs from top to bottom with 0 ConvergenceWarning,
+and `l1_ratio=1.0` gives the same sparse coefficients as `penalty="l1"` without the deprecation warning.
