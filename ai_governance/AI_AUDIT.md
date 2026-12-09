@@ -157,6 +157,48 @@ threshold 0.788, recall 0.662, precision 0.980, F1 0.791 and PR-AUC 0.846 on the
 
 ---
 
+## Flaw 5 — Wrong Spearman ρ for `putout_time` in the EDA conclusion
+
+- **Caught by:** Robin Morelon
+- **Date:** 2026-12-09
+- **Module / file:** M1, `notebooks/01_eda.ipynb` (conclusion)
+- **Category:** other (reproducibility)
+
+**AI output (flawed):**
+```markdown
+- `fire_size`, `fire_mag`: derived from the target (Spearman ρ = 0.84 for `fire_mag`).
+- `putout_time` (ρ = 0.47) and containment dates: only known after the fire.
+- Missing weather is not random: 26.9 % for class B vs 19.0 % for class G → add a missing indicator.
+- Cause: lightning fires are often large (49 % large fires), debris burning and children fires rarely (< 4 %).
+```
+To check these numbers, the first version of the new cell computed the duration with:
+```python
+putout_hours = pd.to_timedelta(df["putout_time"], errors="coerce").dt.total_seconds() / 3600
+```
+
+**Why it is wrong (root cause):** no cell of the notebook computed these numbers, so nobody could check them.
+When we computed them, the ρ of `putout_time` was wrong: the column mixes two formats, "21 days 00:00:00" (22,949 fires)
+and a bare "21" (4,528 fires, values from 0 to 371, so days). `pd.to_timedelta` reads a bare "21" as 21 nanoseconds,
+so these 4,528 fires get a duration close to 0. This parsing gives exactly 0.47, the value quoted in the conclusion.
+
+**How we detected it:** the "check every number" step of PROMPT_LOG Entry 0b. We compared the parsed durations with the raw
+strings and saw that the values without "days" became nanoseconds.
+
+**Fix:**
+```python
+# putout_time mixes "21 days 00:00:00" and "21": both mean days (pd.to_timedelta would read "21" as 21 nanoseconds)
+putout_days = df["putout_time"].str.split().str[0].astype(float)
+print("Spearman with fire_size: fire_mag", round(df["fire_mag"].corr(df["fire_size"], method="spearman"), 2),
+      "| putout_time", round(putout_days.corr(df["fire_size"], method="spearman"), 2))
+```
+The conclusion now says ρ = 0.58. Every other number of the conclusion is printed by the new cell
+"Numbers used in the conclusion" or by an earlier cell.
+
+**Verification:** 25 numbers of the conclusion checked, 24 match and 1 corrected (ρ of `putout_time`: 0.47 → 0.58).
+The decision does not change: `putout_time` is still dropped (leakage).
+
+---
+
 ## Flaw 6 — Feature selection decided on the validation set with one ROC-AUC number
 
 - **Caught by:** Christophe Wang
