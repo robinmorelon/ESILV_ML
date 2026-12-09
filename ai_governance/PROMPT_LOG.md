@@ -5,33 +5,6 @@ Show the iteration from a bare prompt to a constrained one.
 
 ---
 
-## Entry 1 — _Title_
-
-- **Author:** _name_
-- **Date:** _YYYY-MM-DD_
-- **Tool / model:** _e.g. Claude, ChatGPT_
-- **Module:** _M1–M4_
-- **Decision at stake:** _what this prompt was used to decide_
-
-**Bare prompt (v1):**
-```
-...
-```
-
-**Problem with v1 output:** _what was wrong or missing_
-
-**Constrained prompt (v2):**
-```
-Data schema: ...
-Leakage boundaries: ...
-Assumptions to verify: ...
-Fallback if assumption fails: ...
-```
-
-**What we kept / changed:** _human decision and justification_
-
----
-
 ## Entry 0 — Project scaffolding (setup)
 
 - **Author:** Robin MORELON
@@ -144,7 +117,7 @@ confidence intervals on the test set. Aligned the notebook with M3 (same `load_s
 removed the install cell, and added the validation metrics at the chosen threshold. Re-ran the whole notebook and replaced
 every number of the conclusion (see AI_AUDIT, Flaws 3 and 4). The SHAP reading in the conclusion is still to be completed by hand.
 
-**Later update:** the published notebook was subsequently re-run, its conclusion updated, and a SHAP interpretation added.
+**Later update:** the published notebook was subsequently re-run, its conclusion updated, and a SHAP interpretation added. Macro F1 and the feature check of M3 were added to the notebook, and a recall-oriented threshold (F2, chosen on validation) is now evaluated on the test set next to the F1 threshold.
 
 ---
 

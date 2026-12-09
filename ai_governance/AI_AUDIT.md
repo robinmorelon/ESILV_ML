@@ -5,31 +5,6 @@ Examples: preprocessing fitted before the split, wrong metric on imbalanced data
 
 ---
 
-## Flaw 1 — _Title_
-
-- **Caught by:** _name_
-- **Date:** _YYYY-MM-DD_
-- **Module / file:** _e.g. M2, `src/preprocessing.py`_
-- **Category:** _data leakage / metric / statistical assumption / hallucinated API / other_
-
-**AI output (flawed):**
-```python
-...
-```
-
-**Why it is wrong (root cause):** _explanation_
-
-**How we detected it:** _test, check, plot, documentation…_
-
-**Fix:**
-```python
-...
-```
-
-**Verification:** _metric before vs after, test that now passes, etc._
-
----
-
 ## Flaw 1 — Wrong reading of the logistic regression coefficients
 
 - **Caught by:** Matéo Dubreuil
@@ -113,11 +88,20 @@ validation metrics at the chosen threshold.
 
 **Fix:**
 ```python
-val_proba = final.predict_proba(X_val)[:, 1]
-pd.DataFrame({"threshold 0.5": compute_metrics(y_val, (val_proba >= 0.5).astype(int), val_proba),
-              f"threshold {THRESHOLD:.3f}": compute_metrics(y_val, (val_proba >= THRESHOLD).astype(int), val_proba)}).T.round(3)
+# p, r, t: precision-recall curve of the final model (trained on train) on the validation set (section 5)
+f2s = 5 * p[:-1] * r[:-1] / (4 * p[:-1] + r[:-1] + 1e-12)
+THRESHOLD_RECALL = t[f2s.argmax()]
+
+rows = {}
+for name, thr in [("threshold 0.5", 0.5), (f"F1 threshold {THRESHOLD:.3f}", THRESHOLD),
+                  (f"F2 threshold {THRESHOLD_RECALL:.3f}", THRESHOLD_RECALL)]:
+    pred_v = (val_proba >= thr).astype(int)
+    rows[name] = {**compute_metrics(y_val, pred_v, val_proba),
+                  "large fires missed": int(((pred_v == 0) & (y_val == 1)).sum())}
+pd.DataFrame(rows).T.round(3)
 ```
-The conclusion now compares validation and test at the same threshold and no longer talks about duplicates.
+Section 5.3 now prints the validation metrics at 0.5, at the F1 threshold and at the recall-oriented threshold, and the
+conclusion compares validation and test at the same threshold. It no longer talks about duplicates.
 
 **Verification:** at the chosen threshold (0.745) the validation precision is 0.948, recall 0.673, F1 0.787;
 the test gives 0.965, 0.670 and 0.791. The two sets agree.
@@ -147,7 +131,7 @@ hyperparameters (`max_depth` 7 instead of 6), so the threshold and every metric 
 compared the new outputs with the text of the conclusion.
 
 **Fix:** all numbers of the conclusion were replaced by the outputs of the re-run (threshold 0.745, recall 0.670,
-precision 0.965, F1 0.791, PR-AUC 0.847), and the `%pip install` cell was replaced by an import check,
+precision 0.965, F1 0.791, PR-AUC 0.847), and the `%pip install` cell was removed,
 since the versions are pinned in `requirements.txt`.
 
 **Verification:** the tables of the conclusion now match the cell outputs line by line.

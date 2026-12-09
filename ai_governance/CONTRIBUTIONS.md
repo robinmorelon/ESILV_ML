@@ -19,6 +19,7 @@ Each student owns exactly one module and must be able to explain every line of i
 | Week 3 experiments (advanced models compared with the baseline, final test evaluation) | Thomas Schiratti |
 | Week 3 cross-check of notebook 04 (re-run in the project environment, feature selection experiment 5.1 and error analysis 5.2 added, every number of the conclusion checked against the outputs; done with Claude Code) | Matéo Dubreuil |
 | Week 3 submission (zip checked by re-running notebooks 01–04) | Matéo Dubreuil |
+| Final integration (merge of the four final branches, notebooks 01 and 04 re-run, M4 conclusion and governance corrections completed, done with Claude Code) | Matéo Dubreuil |
 | Final report | _TBD_ |
 | Presentation | _TBD_ |
 
@@ -28,5 +29,5 @@ Each student owns exactly one module and must be able to explain every line of i
 |---|---|---|
 | Matéo Dubreuil | Entry 1 | Flaw 1, Flaw 2 |
 | Thomas Schiratti | Entry 2 | Flaw 3, Flaw 4 |
-| _TBD_ | | |
-| _TBD_ | | |
+| Robin Morelon | Entry 0, Entry 0b | Flaw 5 |
+| Christophe Wang | Entry 3 | Flaw 6 |
