@@ -5,33 +5,6 @@ Show the iteration from a bare prompt to a constrained one.
 
 ---
 
-## Entry 1 — _Title_
-
-- **Author:** _name_
-- **Date:** _YYYY-MM-DD_
-- **Tool / model:** _e.g. Claude, ChatGPT_
-- **Module:** _M1–M4_
-- **Decision at stake:** _what this prompt was used to decide_
-
-**Bare prompt (v1):**
-```
-...
-```
-
-**Problem with v1 output:** _what was wrong or missing_
-
-**Constrained prompt (v2):**
-```
-Data schema: ...
-Leakage boundaries: ...
-Assumptions to verify: ...
-Fallback if assumption fails: ...
-```
-
-**What we kept / changed:** _human decision and justification_
-
----
-
 ## Entry 0 — Project scaffolding (setup)
 
 - **Author:** Robin MORELON
@@ -66,7 +39,7 @@ Donne moi le markdown pour la dernière cellule basé sur mes résultats. Utilis
 
 **AI output:** a structured English summary of the EDA results (target imbalance, missing weather coded as -1, leakage columns to drop, data quality issues, main signals, redundancy, encoding and split recommendations).
 
-**What we kept / changed:** _to fill — check every number against the notebook outputs after "Restart & Run All"._
+**What we kept / changed:** kept the structure and the wording of the AI summary. After "Restart & Run All" we checked every number of the conclusion against the cell outputs; the numbers that no cell computed (missing weather by class, Spearman ρ, % of large fires by cause and by month, medians by class, exact zeros) are now printed by a new cell "Numbers used in the conclusion". 25 numbers checked: 24 match and 1 was wrong, the Spearman ρ of `putout_time` (0.47 instead of 0.58), now corrected (see AI_AUDIT, Flaw 5).
 
 ---
 
@@ -144,4 +117,47 @@ confidence intervals on the test set. Aligned the notebook with M3 (same `load_s
 removed the install cell, and added the validation metrics at the chosen threshold. Re-ran the whole notebook and replaced
 every number of the conclusion (see AI_AUDIT, Flaws 3 and 4). The SHAP reading in the conclusion is still to be completed by hand.
 
-**Later update:** the published notebook was subsequently re-run, its conclusion updated, and a SHAP interpretation added.
+**Later update:** the published notebook was subsequently re-run, its conclusion updated, and a SHAP interpretation added. Macro F1 and the feature check of M3 were added to the notebook, and a recall-oriented threshold (F2, chosen on validation) is now evaluated on the test set next to the F1 threshold.
+
+---
+
+## Entry 3 — Feature selection and data-quality checks without leakage (M2)
+
+- **Author:** Christophe Wang
+- **Date:** 2026-12-09
+- **Tool / model:** Claude Code (Claude Opus 5.5)
+- **Module:** M2 — Preprocessing & Feature Engineering (`notebooks/02_preprocessing.ipynb`)
+- **Decision at stake:** whether feature selection or a fix of the zeros and extreme values improves the model, without leaking the validation or test data
+
+**Bare prompt (v1):**
+```
+Add feature selection to my preprocessing notebook notebooks/02_preprocessing.ipynb.
+```
+
+**Problem with v1 output:** the answer (new session, answer-only mode, notebook of the main branch) was runnable but did not answer the right question:
+- the decision is taken on `X_val` with a single ROC-AUC number and no standard deviation, while the team compares models with PR-AUC (14.5 % positives). Its conclusion ("The validation ROC-AUC stays almost the same, so we keep the reduced feature set") was written before any result (see AI_AUDIT, Flaw 6);
+- only the L1 selector is inside a Pipeline; the correlation heatmap and the mutual information are computed once on the whole training set and never compared with the baseline;
+- for mutual information, missing weather values are replaced by the median without a missing indicator, so the 25.7 % of fires without a weather station become ordinary median values;
+- the model is not the M3 baseline (`max_iter=2000`, no `random_state`), so the results cannot be compared with M3;
+- it uses `penalty="l1"`, deprecated in scikit-learn 1.8 (FutureWarning with our 1.9.1);
+- it moves the save section and writes a new file `data/processed/selected_features.json`.
+
+**Constrained prompt (v2):**
+```
+Data schema: X_train / y_train from cells 0-12 (33,220 rows, 14.5 % positives), 15 numeric + 3 categorical
+  features, existing preprocessor (97 columns), same LogisticRegression as M3, stat_cause_descr never used.
+Leakage boundaries: cells 0-14 and the saved CSVs unchanged; training set only, stratified 5-fold CV,
+  selector inside the Pipeline (refitted on each fold); X_val and X_test never used; only stateless fixes.
+Assumptions to verify: 97 columns after preprocessing, same model as M3, no ConvergenceWarning.
+Fallback if assumption fails: stop and report (also if a cell takes more than 15 minutes); no silent change of method.
+```
+The full v2 also gave the code of the comparison (filter, wrapper, embedded at several sizes, CV PR-AUC, std and Jaccard stability) and of the zeros / extreme values check.
+
+**What we kept / changed:** the three assumptions were verified (97 columns, M3 model, 0 ConvergenceWarning).
+Section 7: no method beats "no selection" (CV PR-AUC 0.604, std 0.011). Mutual information gives 0.540 / 0.553 / 0.581 (k = 10 / 20 / 40),
+RFE 0.499 / 0.527 / 0.532, L1 0.582 with C = 0.01 (21.6 columns) and 0.602 with C = 0.1 (65.8 columns, difference smaller than the std).
+RFE with k = 20 keeps 19 state dummies, because the one-hot columns are not scaled like the numeric ones. We keep all 97 columns.
+Section 8: Prec_pre_30 goes up to 13,560.8 mm (99.9 % below 1,478.4); 5.4–9.0 % of wind and 6.9–10.6 % of humidity values are exactly 0.
+log1p on precipitation gives 0.604 and zeros as missing 0.602: no gain beyond the std, so the saved files are unchanged
+and the zeros are listed as a limitation. All numbers were copied from the notebook outputs after a full re-run;
+`git status` confirmed that `data/processed/*.csv` did not change.
