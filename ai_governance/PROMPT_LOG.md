@@ -66,7 +66,7 @@ Donne moi le markdown pour la dernière cellule basé sur mes résultats. Utilis
 
 **AI output:** a structured English summary of the EDA results (target imbalance, missing weather coded as -1, leakage columns to drop, data quality issues, main signals, redundancy, encoding and split recommendations).
 
-**What we kept / changed:** _to fill — check every number against the notebook outputs after "Restart & Run All"._
+**What we kept / changed:** kept the structure and the wording of the AI summary. After "Restart & Run All" we checked every number of the conclusion against the cell outputs; the numbers that no cell computed (missing weather by class, Spearman ρ, % of large fires by cause and by month, medians by class, exact zeros) are now printed by a new cell "Numbers used in the conclusion". 25 numbers checked: 24 match and 1 was wrong, the Spearman ρ of `putout_time` (0.47 instead of 0.58), now corrected (see AI_AUDIT, Flaw 5).
 
 ---
 
