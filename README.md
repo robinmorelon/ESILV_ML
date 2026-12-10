@@ -9,7 +9,7 @@ Dataset: [US Wildfire Data (plus other attributes) — Kaggle](https://www.kaggl
 ├── requirements.txt     # pinned dependencies
 ├── data/                # dataset + column description
 ├── notebooks/           # 01 EDA → 02 preprocessing → 03 baseline → 04 advanced/eval
-├── report/              # Report_Group_XX.pdf
+├── report/              # Report_Wang_Dubreuil_Morelon_Schiratti.pdf (+ HTML source, figures)
 ├── ai_governance/       # CONTRIBUTIONS.md, PROMPT_LOG.md, AI_AUDIT.md
 └── docs/                # course material (not submitted)
 ```
