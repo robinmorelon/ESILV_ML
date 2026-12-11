@@ -23,6 +23,8 @@
   code { font-family: Consolas, monospace; font-size: 9.4pt; background: #f4f4f4; padding: 0 2px; }
   .title-block { border-bottom: 2px solid #b33; padding-bottom: 8px; margin-bottom: 10px; }
   .meta { font-size: 10pt; color: #333; }
+  ol.refs { font-size: 9.4pt; padding-left: 22px; }
+  ol.refs li { margin: 3px 0; text-align: left; }
   .box { border: 1px solid #c99; background: #fbf5f5; padding: 6px 10px; margin: 8px 0; page-break-inside: avoid; }
 </style>
 </head>
@@ -59,7 +61,7 @@ of metrics and of the decision threshold (section 7).</p>
 
 <h2>2. Data (M1, Robin Morelon)</h2>
 <p>We use the Kaggle dataset <i>U.S. Wildfire data (plus other attributes)</i>, a sample of the FPA FOD database
-(1.88 million US fires, Short 2017) with weather from the closest NOAA station, vegetation type and a remoteness index
+(1.88 million US fires, Short 2017 [1]; Kaggle version [2]) with weather from the closest NOAA station, vegetation type and a remoteness index
 added for each fire. It has <b>55,367 fires and 43 columns</b>, from 1992 to 2015, in all US states.</p>
 <figure>
   <img src="figures/fig1_target.png" style="width:92%">
@@ -110,7 +112,7 @@ on the target with <code>random_state = 42</code>, so each set keeps 14.5 % of l
 80/20 split with cross-validation only; we added a separate validation set so that the model choice and the threshold
 could be decided without touching the test set. The test set is used once, at the very end.</p>
 <p>The −1 weather values are replaced by missing values. Everything else is done by a scikit-learn
-<code>ColumnTransformer</code> placed inside a <code>Pipeline</code> with the model, so it is fitted on the training data
+<code>ColumnTransformer</code> placed inside a <code>Pipeline</code> with the model [3], so it is fitted on the training data
 only (and refitted on each training fold during cross-validation):</p>
 <ul>
   <li>numeric features: median imputation, a missing-value indicator, then standardisation;</li>
@@ -145,7 +147,8 @@ and the suspicious zeros are listed as a limitation.</p>
 
 <h2>4. Metrics</h2>
 <p>Because of the imbalance, accuracy is not used to choose models. Our main metrics are the <b>PR-AUC</b> (area under the
-precision-recall curve; a random model scores 0.145, the share of large fires) and the <b>F1-score of the large-fire class</b>.
+precision-recall curve; a random model scores 0.145, the share of large fires), which is more informative than
+the ROC curve when the positive class is rare [4], and the <b>F1-score of the large-fire class</b>.
 We also report recall, precision, macro F1, balanced accuracy and ROC-AUC. PR-AUC and ROC-AUC do not depend on the threshold;
 the other metrics do. Recall matters most for the use case, which is why section 7 also studies a recall-oriented threshold.</p>
 
@@ -176,8 +179,8 @@ signs for close windows because the windows are strongly correlated, so they sho
 <p>A linear model cannot combine features ("summer <i>and</i> a dry region") or use latitude and longitude non-linearly. We
 therefore trained three tree ensembles:</p>
 <ul>
-  <li><b>Random forest</b> (bagging of deep trees), with <code>class_weight="balanced_subsample"</code>;</li>
-  <li><b>XGBoost</b> and <b>LightGBM</b> (gradient boosting: trees built one after another, each correcting the previous
+  <li><b>Random forest</b> [5] (bagging of deep trees), with <code>class_weight="balanced_subsample"</code>;</li>
+  <li><b>XGBoost</b> [6] and <b>LightGBM</b> [7] (gradient boosting: trees built one after another, each correcting the previous
       ones), with <code>scale_pos_weight</code> = ratio of negatives to positives.</li>
 </ul>
 <p>Each model was tuned with a <code>RandomizedSearchCV</code> (15 draws, stratified 5-fold CV, score PR-AUC) on the training
@@ -213,7 +216,7 @@ chose two thresholds on the <b>validation set</b>:</p>
 
 <h3>7.2 Test set</h3>
 <p>The final model was refitted on train + validation with the same hyperparameters, then evaluated <b>once</b> on the test
-set at the two thresholds. The 95 % confidence intervals come from a bootstrap of the test rows (1,000 resamples).</p>
+set at the two thresholds. The 95 % confidence intervals come from a bootstrap of the test rows (1,000 resamples) [8].</p>
 <table>
   <tr><th class="l">Test set (11,074 fires, 1,607 large)</th><th>F1 threshold (0.788)</th><th>F2 threshold (0.410)</th></tr>
   <tr><td class="l">Recall</td><td>0.662 (0.640 – 0.685)</td><td>0.821 (0.803 – 0.839)</td></tr>
@@ -240,7 +243,7 @@ from the week 1 specification and it was chosen on validation only, but we repor
 <h3>8.1 What the model relies on (SHAP)</h3>
 <figure>
   <img src="figures/fig4_shap.png" style="width:66%">
-  <figcaption>Figure 3. SHAP summary of the final XGBoost model on 2,000 test fires (15 most important columns). A point
+  <figcaption>Figure 3. SHAP [9] summary of the final XGBoost model on 2,000 test fires (15 most important columns). A point
   on the right pushes the prediction towards "large fire". Notebook 04, section 7.</figcaption>
 </figure>
 <p>Location dominates: longitude has by far the largest mean absolute SHAP value (1.97), followed by remoteness (0.82) and
@@ -298,7 +301,7 @@ validation before a single evaluation on the test set.</p>
   <tr><td class="l">M4 Advanced models &amp; evaluation</td><td class="l">Thomas Schiratti</td><td class="l">ensembles, tuning, thresholds, test evaluation, SHAP</td></tr>
 </table>
 <p>AI assistants (Claude Code and GitHub Copilot) were used to write and review code and text. Every important interaction is
-documented in <code>ai_governance/PROMPT_LOG.md</code> (5 entries), and every error we caught in an AI output is documented
+documented in <code>ai_governance/PROMPT_LOG.md</code> (6 entries), and every error we caught in an AI output is documented
 in <code>ai_governance/AI_AUDIT.md</code> with its cause, the fix and how it was verified (6 flaws). Examples:</p>
 <ul>
   <li>the AI read the logistic regression coefficients of one-hot and standardised columns as if they were on the same scale
@@ -311,6 +314,31 @@ in <code>ai_governance/AI_AUDIT.md</code> with its cause, the fix and how it was
 </ul>
 <p>The main lesson is that AI output had to be checked against the notebook outputs: several numbers in AI-written
 conclusions were not the ones the code produced. All the numbers in this report come from the executed notebooks.</p>
+<p>This report and the presentation slides were first drafted with Claude Code from the executed notebooks, then checked
+number by number against the outputs (PROMPT_LOG Entry 4); the slides were then edited by the team. We followed the course policy of
+constraining and auditing the AI rather than using it as an autonomous analyst, which builds on Ruta et al. [10].</p>
+
+<h2>12. References</h2>
+<ol class="refs">
+  <li>Short, K. C. (2017). <i>Spatial wildfire occurrence data for the United States, 1992–2015 [FPA_FOD_20170508]</i>, 4th
+      edition. Fort Collins, CO: Forest Service Research Data Archive. https://doi.org/10.2737/RDS-2013-0009.4</li>
+  <li>capcloudcoder. <i>U.S. Wildfire data (plus other attributes)</i>. Kaggle dataset.
+      https://www.kaggle.com/datasets/capcloudcoder/us-wildfire-data-plus-other-attributes</li>
+  <li>Pedregosa, F. et al. (2011). Scikit-learn: Machine Learning in Python. <i>Journal of Machine Learning Research</i>, 12,
+      2825–2830.</li>
+  <li>Saito, T., &amp; Rehmsmeier, M. (2015). The precision-recall plot is more informative than the ROC plot when evaluating
+      binary classifiers on imbalanced datasets. <i>PLoS ONE</i>, 10(3), e0118432.</li>
+  <li>Breiman, L. (2001). Random forests. <i>Machine Learning</i>, 45(1), 5–32.</li>
+  <li>Chen, T., &amp; Guestrin, C. (2016). XGBoost: A scalable tree boosting system. <i>Proceedings of the 22nd ACM SIGKDD
+      International Conference on Knowledge Discovery and Data Mining</i>, 785–794.</li>
+  <li>Ke, G., Meng, Q., Finley, T., Wang, T., Chen, W., Ma, W., Ye, Q., &amp; Liu, T.-Y. (2017). LightGBM: A highly efficient
+      gradient boosting decision tree. <i>Advances in Neural Information Processing Systems</i>, 30.</li>
+  <li>Efron, B., &amp; Tibshirani, R. J. (1993). <i>An Introduction to the Bootstrap</i>. Chapman &amp; Hall.</li>
+  <li>Lundberg, S. M., &amp; Lee, S.-I. (2017). A unified approach to interpreting model predictions. <i>Advances in Neural
+      Information Processing Systems</i>, 30.</li>
+  <li>Ruta et al. (2025). ChatGPT for univariate statistics: Validation of AI-assisted data analysis in healthcare
+      research. <i>Journal of Medical Internet Research</i>. PMC11845875.</li>
+</ol>
 
 </body>
 </html>

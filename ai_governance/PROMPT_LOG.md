@@ -161,3 +161,42 @@ Section 8: Prec_pre_30 goes up to 13,560.8 mm (99.9 % below 1,478.4); 5.4–9.0 
 log1p on precipitation gives 0.604 and zeros as missing 0.602: no gain beyond the std, so the saved files are unchanged
 and the zeros are listed as a limitation. All numbers were copied from the notebook outputs after a full re-run;
 `git status` confirmed that `data/processed/*.csv` did not change.
+
+---
+
+## Entry 4 — Final report and presentation drafted from the notebooks (all modules)
+
+- **Author:** Matéo Dubreuil
+- **Date:** 2026-12-10 (references added on 2026-12-11)
+- **Tool / model:** Claude Code (Claude Opus 5.5)
+- **Module:** all four (`report/Report_Wang_Dubreuil_Morelon_Schiratti.pdf` and the oral slides)
+- **Decision at stake:** how the final results are reported, without any claim or number that the notebooks do not support
+
+**Bare prompt (v1):**
+```
+Yes, report first
+```
+(then, for the slides: `Yes, slides`)
+
+**Problem with v1 output:** the prompt gives no source, no length and no rule on numbers. A model could fill the gaps
+with plausible but unchecked figures (the same risk as Flaws 2 and 4) or generic text. For the slides, the first version
+had too much text and looked machine-generated.
+
+**Constrained prompt (v2):**
+```
+Data schema: the four executed notebooks (01-04) and their outputs are the only source of numbers;
+  dataset facts not in the notebooks (1.88 million fires, 1992-2015, about 5 % large fires in 2020) come from our Week 1 spec.
+Leakage boundaries: report only test results produced once by notebook 04; say that the F2 threshold
+  was added after a first test evaluation.
+Assumptions to verify: every number in the report matches a notebook output; each module section describes
+  what its owner actually did; nothing beyond what the code shows.
+Fallback if assumption fails: if a number is not in an output, leave it out or flag it; do not estimate it.
+Slides: very simple, white background, only the notebooks' own figures, nothing invented, 10 minutes maximum.
+```
+
+**What we kept / changed:** all 240 numbers of the report were compared with the notebook outputs and matched.
+One sentence repeated our own Flaw 1 (state coefficients compared with longitude as if they were on the same scale) and was rewritten.
+On 2026-12-11 we added the References section (dataset, scikit-learn, PR curve, random forest, XGBoost, LightGBM, bootstrap, SHAP)
+after reading the course's project brief. The slides were reworked three times on our feedback (less text, plain style,
+cut to 12 slides for 10 minutes); the team then edited slides 3 and 4 itself, and slide 2 was redone on Matéo's
+instructions with the USDA size-class table he supplied.
