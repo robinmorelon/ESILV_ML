@@ -28,14 +28,14 @@ Each student owns exactly one module and must be able to explain every line of i
 | Week 4 | M3: notebook header and module description aligned with the real baselines | Matéo Dubreuil |
 | Week 4 | M4: recall-oriented threshold (F2), macro F1, test evaluation at both thresholds | Thomas Schiratti |
 | Week 4 | Final integration (merge of the four final branches, notebooks 01 and 04 re-run, M4 conclusion and governance corrections completed; done with Claude Code) | Matéo Dubreuil |
-| Week 4 | Final report | Christophe Wang, Matéo Dubreuil, Robin Morelon, Thomas Schiratti |
-| Week 4 | Presentation | Christophe Wang, Matéo Dubreuil, Robin Morelon, Thomas Schiratti |
+| Week 4 | Final report (first draft with Claude Code, PROMPT_LOG Entry 4; numbers checked against the notebooks) | Christophe Wang, Matéo Dubreuil, Robin Morelon, Thomas Schiratti |
+| Week 4 | Presentation (first draft with Claude Code, PROMPT_LOG Entry 4) | Christophe Wang, Matéo Dubreuil, Robin Morelon, Thomas Schiratti |
 
 ## Governance entries per student
 
 | Student | PROMPT_LOG entries | AI_AUDIT entries |
 |---|---|---|
-| Matéo Dubreuil | Entry 1 | Flaw 1, Flaw 2 |
+| Matéo Dubreuil | Entry 1, Entry 4 | Flaw 1, Flaw 2 |
 | Thomas Schiratti | Entry 2 | Flaw 3, Flaw 4 |
 | Robin Morelon | Entry 0, Entry 0b | Flaw 5 |
 | Christophe Wang | Entry 3 | Flaw 6 |
